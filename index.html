@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>墨韻雅言 — 文言文對話書齋</title>
+  <meta name="description" content="以文言文與您對談的互動式網頁書齋。內建免金鑰雅言引擎、四種古代文人風骨、白話今譯對照、語音朗讀與語音輸入，並支援直連 Gemini 與 GitHub Models AI 模型。">
+  <meta property="og:title" content="墨韻雅言 — 文言文對話書齋">
+  <meta property="og:description" content="與翰林書生、太史令、竹林隱士或先秦墨辯以文言文對坐清談。">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Left Sidebar: 書案選單 -->
+    <aside id="sidebar" class="sidebar" aria-label="書齋設定選單">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="seal-mark" aria-hidden="true">言</div>
+          <div class="brand-text">
+            <h1>墨韻雅言</h1>
+            <p class="brand-subtitle">文言文對談書齋</p>
+          </div>
+        </div>
+        <button id="sidebar-close-btn" class="sidebar-close-btn" type="button" aria-label="關閉側欄">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- Persona Selection -->
+        <section aria-labelledby="persona-heading">
+          <h2 id="persona-heading" class="sidebar-section-title">對談人物</h2>
+          <div id="persona-list" class="persona-list"></div>
+        </section>
+
+        <!-- AI Engine Connection -->
+        <section aria-labelledby="engine-heading">
+          <h2 id="engine-heading" class="sidebar-section-title">靈樞引擎</h2>
+          <div class="engine-card">
+            <div class="engine-status-row">
+              <span class="engine-status-label">
+                <span id="engine-dot" class="status-dot" aria-hidden="true"></span>
+                <span id="engine-status-text">免金鑰雅言模式</span>
+              </span>
+            </div>
+            <p id="engine-status-sub" class="engine-status-sub">
+              內建即時運作，可接入 Gemini / GitHub Models 解鎖全能 AI 對話。
+            </p>
+            <button id="open-settings-btn" class="secondary-btn" type="button">
+              接入 AI 模型（選填）
+            </button>
+          </div>
+        </section>
+
+        <!-- Reading & Voice Preferences -->
+        <section aria-labelledby="prefs-heading">
+          <h2 id="prefs-heading" class="sidebar-section-title">閱讀與語音</h2>
+          <div class="toggle-list">
+            <label class="toggle-row" for="toggle-gloss">
+              <span>顯示白話今譯對照</span>
+              <span class="switch">
+                <input id="toggle-gloss" type="checkbox" checked>
+                <span class="switch-track"></span>
+              </span>
+            </label>
+            <label class="toggle-row" for="toggle-autospeak">
+              <span>覆箋自動語音朗讀</span>
+              <span class="switch">
+                <input id="toggle-autospeak" type="checkbox">
+                <span class="switch-track"></span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Quick Starters -->
+        <section aria-labelledby="starters-heading">
+          <h2 id="starters-heading" class="sidebar-section-title">雅題起興</h2>
+          <div id="starter-list" class="starter-list"></div>
+        </section>
+      </div>
+
+      <footer class="sidebar-footer">
+        <span>託管於 GitHub Pages</span>
+        <a href="https://github.com/aaa7724998-eng/wenyan-chat" target="_blank" rel="noopener noreferrer">GitHub 原始碼</a>
+      </footer>
+    </aside>
+
+    <!-- Main Stage: 對談軒 -->
+    <main class="main-stage">
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <button id="menu-btn" class="menu-btn" type="button" aria-label="開啟側欄選單">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div>
+            <span id="current-persona-title" class="current-persona-title">翰林書生</span>
+            <span id="current-persona-sub" class="current-persona-sub">溫潤典雅・尺牘書生之風</span>
+          </div>
+        </div>
+
+        <div class="top-bar-actions">
+          <button id="theme-btn" class="icon-btn" type="button" title="切換日夜間書齋主題">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span class="btn-label">墨硯夜間</span>
+          </button>
+          <button id="export-btn" class="icon-btn" type="button" title="匯出對話卷軸為 Markdown">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span class="btn-label">匯出卷軸</span>
+          </button>
+          <button id="reset-btn" class="icon-btn" type="button" title="清空紀錄重開新卷">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="1 4 1 10 7 10"></polyline>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+            </svg>
+            <span class="btn-label">重展新卷</span>
+          </button>
+        </div>
+      </header>
+
+      <section id="chat-scroll" class="chat-scroll" aria-label="文言文對話紀錄" aria-live="polite">
+        <div id="chat-container" class="chat-container"></div>
+      </section>
+
+      <div class="composer-wrap">
+        <div class="composer-inner">
+          <form id="composer-form" class="composer-box">
+            <textarea
+              id="composer-input"
+              class="composer-input"
+              rows="1"
+              placeholder="以白話或文言發問皆可（例如：今日甚倦何以解憂？或「幫我翻成文言文：...」）"
+              aria-label="輸入對話內容"
+            ></textarea>
+            <div class="composer-controls">
+              <button id="mic-btn" class="mic-btn" type="button" title="語音輸入" aria-label="語音輸入">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                  <line x1="12" y1="19" x2="12" y2="23"></line>
+                  <line x1="8" y1="23" x2="16" y2="23"></line>
+                </svg>
+              </button>
+              <button id="send-btn" class="send-btn" type="submit">
+                <span>投箋</span>
+              </button>
+            </div>
+          </form>
+          <div class="composer-hint">
+            <span id="composer-mode-hint">目前模式：免金鑰內建雅言</span>
+            <span>Enter 投箋 · Shift+Enter 換行</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Settings Modal: 靈樞 AI 設定 -->
+  <div id="settings-modal" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title">靈樞 AI 模型設定</h2>
+        <button id="modal-close-btn" class="icon-btn" type="button" aria-label="關閉設定視窗">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-intro">
+          本頁為純靜態 GitHub Pages 應用。內建「免金鑰雅言模式」已可即時體驗；若欲啟用完整大型語言模型，針對任何主題自由以道地文言文對談，可於此接入您自己的 AI API。
+        </p>
+
+        <div class="form-field">
+          <label for="provider-select">AI 服務供應商</label>
+          <select id="provider-select" class="form-control"></select>
+          <div id="provider-help" class="form-help"></div>
+        </div>
+
+        <div class="form-field">
+          <label for="api-key-input">API Key / Token</label>
+          <input id="api-key-input" class="form-control" type="password" autocomplete="off" spellcheck="false" placeholder="AIzaSy...">
+        </div>
+
+        <div class="form-field">
+          <label for="model-input">模型名稱</label>
+          <input id="model-input" class="form-control" type="text" spellcheck="false" placeholder="gemini-2.5-flash">
+        </div>
+
+        <div id="custom-endpoint-field" class="form-field" style="display: none;">
+          <label for="custom-endpoint-input">自訂端點網址（OpenAI Chat Completions 相容）</label>
+          <input id="custom-endpoint-input" class="form-control" type="url" spellcheck="false" placeholder="https://api.deepseek.com/chat/completions">
+        </div>
+
+        <div class="privacy-note">
+          隱私與安全：您的 API Key 僅儲存於目前瀏覽器的 <code>localStorage</code>，並直接由瀏覽器發送至所選 AI 供應商，絕不會上傳至 GitHub 或任何第三方伺服器。
+        </div>
+
+        <div id="modal-status" class="modal-status" role="status"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="clear-key-btn" class="btn-danger-text" type="button">清除金鑰（切回免金鑰）</button>
+        <div class="modal-footer-right">
+          <button id="test-api-btn" class="btn-ghost" type="button">測試連線</button>
+          <button id="save-api-btn" class="btn-primary" type="button">儲存並啟用</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
