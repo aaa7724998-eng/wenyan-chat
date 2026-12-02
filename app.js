@@ -89,8 +89,13 @@ const els = {
   testApiBtn: document.getElementById('test-api-btn'),
   saveApiBtn: document.getElementById('save-api-btn'),
 
+  installAppWrap: document.getElementById('install-app-wrap'),
+  installAppBtn: document.getElementById('install-app-btn'),
+
   toast: document.getElementById('toast'),
 };
+
+let deferredInstallPrompt = null;
 
 /* ==========================================================================
    Storage & Utilities
@@ -153,6 +158,10 @@ function applyTheme() {
     'aria-label',
     prefs.theme === 'dark' ? '切換至宣紙亮色主題' : '切換至墨硯深色主題'
   );
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute('content', prefs.theme === 'dark' ? '#1C1A17' : '#F5EFE4');
+  }
 }
 
 function toggleSidebar(open) {
@@ -833,6 +842,47 @@ function bindEvents() {
 }
 
 /* ==========================================================================
+   PWA 安裝與 Service Worker
+   ========================================================================== */
+function setupPWA() {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {
+        // Ignore registration errors on non-HTTPS local preview
+      });
+    });
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (els.installAppWrap) {
+      els.installAppWrap.hidden = false;
+    }
+  });
+
+  if (els.installAppBtn) {
+    els.installAppBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (outcome === 'accepted' && els.installAppWrap) {
+        els.installAppWrap.hidden = true;
+      }
+    });
+  }
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    if (els.installAppWrap) {
+      els.installAppWrap.hidden = true;
+    }
+    showToast('已將「墨韻雅言」安裝至裝置桌面');
+  });
+}
+
+/* ==========================================================================
    Init
    ========================================================================== */
 function init() {
@@ -852,6 +902,7 @@ function init() {
   renderMessages();
   setupSpeechRecognition();
   bindEvents();
+  setupPWA();
 }
 
 init();

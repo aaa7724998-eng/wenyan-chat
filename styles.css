@@ -1192,10 +1192,42 @@ a:hover {
   }
 
   .composer-wrap {
-    padding: 10px 14px 14px;
+    padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
   }
 
   .message-assistant .message-text {
     font-size: 1.04rem;
   }
 }
+
+/* PWA Install Button */
+.install-app-wrap {
+  padding: 0 18px 12px;
+}
+
+.install-app-btn {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-seal);
+  color: #F7F3EA;
+  font-size: 0.83rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: background-color var(--transition-fast);
+}
+
+.install-app-btn:hover {
+  background-color: var(--accent-seal-hover);
+}
+
+@supports (padding-top: env(safe-area-inset-top)) {
+  .top-bar {
+    padding-top: env(safe-area-inset-top);
+    height: calc(var(--header-height) + env(safe-area-inset-top));
+  }
+}
+
