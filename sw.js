@@ -5,7 +5,7 @@
  * - 外部 AI API（Gemini / OpenAI / GitHub Models 等）完全直通網路，絕不快取
  */
 
-const CACHE_NAME = 'wenyan-chat-v1';
+const CACHE_NAME = 'wenyan-chat-v2';
 const CORE_ASSETS = [
   './',
   './index.html',

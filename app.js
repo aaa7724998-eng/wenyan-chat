@@ -60,6 +60,9 @@ const els = {
 
   currentPersonaTitle: document.getElementById('current-persona-title'),
   currentPersonaSub: document.getElementById('current-persona-sub'),
+  dynastyBadge: document.getElementById('dynasty-badge'),
+  dynastyPeriod: document.getElementById('dynasty-period'),
+  dynastyGuide: document.getElementById('dynasty-guide'),
 
   themeBtn: document.getElementById('theme-btn'),
   exportBtn: document.getElementById('export-btn'),
@@ -213,6 +216,9 @@ function renderPersonas() {
   const active = PERSONAS[prefs.personaId] || PERSONAS.scholar;
   els.currentPersonaTitle.textContent = active.name;
   els.currentPersonaSub.textContent = active.subtitle;
+  if (els.dynastyBadge) els.dynastyBadge.textContent = active.dynasty;
+  if (els.dynastyPeriod) els.dynastyPeriod.textContent = active.period;
+  if (els.dynastyGuide) els.dynastyGuide.textContent = active.styleGuide;
 }
 
 function renderStarters() {
@@ -384,7 +390,7 @@ function createMessageElement(msg) {
     roleSpan.textContent = '閣下來函';
   } else {
     const p = PERSONAS[msg.personaId] || PERSONAS[prefs.personaId] || PERSONAS.scholar;
-    roleSpan.textContent = `${p.name}覆箋`;
+    roleSpan.textContent = `【${p.dynasty}】${p.name}覆箋`;
   }
 
   const timeSpan = document.createElement('time');
@@ -460,7 +466,7 @@ function createThinkingElement() {
   header.className = 'message-header';
   const roleSpan = document.createElement('span');
   roleSpan.className = 'message-role-label';
-  roleSpan.textContent = `${p.name}正研墨思索`;
+  roleSpan.textContent = `【${p.dynasty}】${p.name}正研墨思索`;
   header.appendChild(roleSpan);
 
   const card = document.createElement('div');
@@ -527,7 +533,7 @@ function selectPersona(personaId) {
   saveJSON(STORAGE_KEYS.MESSAGES, messages);
   renderMessages();
   toggleSidebar(false);
-  showToast(`已切換對話者為「${p.name}」`);
+  showToast(`已切換至【${p.dynasty}】${p.name}`);
 }
 
 function resetConversation() {
@@ -547,7 +553,7 @@ function exportConversation() {
       lines.push(`### 閣下來函 (${t})`, '', m.text, '');
     } else {
       const p = PERSONAS[m.personaId] || PERSONAS.scholar;
-      lines.push(`### ${p.name}覆箋 (${t})`, '', m.classical, '');
+      lines.push(`### 【${p.dynasty}】${p.name}覆箋 (${t})`, '', m.classical, '');
       if (m.modern) {
         lines.push(`> **今譯**：${m.modern}`, '');
       }
