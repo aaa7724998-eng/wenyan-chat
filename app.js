@@ -81,6 +81,7 @@ const els = {
   providerHelp: document.getElementById('provider-help'),
   apiKeyInput: document.getElementById('api-key-input'),
   modelInput: document.getElementById('model-input'),
+  modelPresets: document.getElementById('model-presets'),
   customEndpointField: document.getElementById('custom-endpoint-field'),
   customEndpointInput: document.getElementById('custom-endpoint-input'),
   modalStatus: document.getElementById('modal-status'),
@@ -638,10 +639,31 @@ async function handleSend() {
 /* ==========================================================================
    Settings Modal (靈樞 AI 設定)
    ========================================================================== */
+function renderModelPresets(providerId) {
+  const preset = AI_PROVIDERS[providerId] || AI_PROVIDERS.gemini;
+  const list = preset.recommendedModels || [];
+  els.modelPresets.innerHTML = '';
+  const current = els.modelInput.value.trim();
+
+  list.forEach((item) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `model-preset-btn${current === item.id ? ' active' : ''}`;
+    btn.textContent = item.label;
+    btn.title = item.id;
+    btn.addEventListener('click', () => {
+      els.modelInput.value = item.id;
+      renderModelPresets(providerId);
+    });
+    els.modelPresets.appendChild(btn);
+  });
+}
+
 function syncProviderUI(providerId, resetDefaults = false) {
   const preset = AI_PROVIDERS[providerId] || AI_PROVIDERS.gemini;
   els.providerHelp.innerHTML = preset.helpHtml;
   els.apiKeyInput.placeholder = preset.keyPlaceholder;
+  els.modelInput.placeholder = preset.defaultModel;
   els.customEndpointField.style.display = providerId === 'custom' ? 'flex' : 'none';
 
   if (resetDefaults) {
@@ -650,6 +672,7 @@ function syncProviderUI(providerId, resetDefaults = false) {
       els.customEndpointInput.value = preset.endpoint;
     }
   }
+  renderModelPresets(providerId);
 }
 
 function openSettingsModal() {
@@ -794,6 +817,9 @@ function bindEvents() {
 
   els.providerSelect.addEventListener('change', () => {
     syncProviderUI(els.providerSelect.value, true);
+  });
+  els.modelInput.addEventListener('input', () => {
+    renderModelPresets(els.providerSelect.value);
   });
   els.testApiBtn.addEventListener('click', testApiConnection);
   els.saveApiBtn.addEventListener('click', saveApiSettings);

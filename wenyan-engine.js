@@ -99,16 +99,26 @@ export const AI_PROVIDERS = {
   gemini: {
     id: 'gemini',
     name: 'Google Gemini API（推薦・提供免費額度）',
-    defaultModel: 'gemini-2.5-flash',
+    defaultModel: 'gemini-3.5-flash-lite',
+    recommendedModels: [
+      { id: 'gemini-3.5-flash-lite', label: '3.5 Flash-Lite（最快・日常首選）' },
+      { id: 'gemini-4-hydrogen', label: '4 Hydrogen（免費最強文采）' },
+      { id: 'gemini-3.8-flash', label: '3.8 Flash（速度深度均衡）' },
+      { id: 'gemini-3.6-flash', label: '3.6 Flash（輕快省額度）' },
+    ],
     endpoint: 'https://generativelanguage.googleapis.com/v1beta',
     keyPlaceholder: 'AIzaSy...',
     helpHtml:
-      '前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> 免費申請 API Key，即可在瀏覽器直連 Gemini 模型。',
+      '前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> 免費申請 API Key；上述四款皆支援免費額度（Free Tier）。',
   },
   github: {
     id: 'github',
     name: 'GitHub Models（使用 GitHub Token）',
     defaultModel: 'gpt-4o-mini',
+    recommendedModels: [
+      { id: 'gpt-4o-mini', label: 'GPT-4o mini（快速省額度）' },
+      { id: 'gpt-4o', label: 'GPT-4o（文采佳）' },
+    ],
     endpoint: 'https://models.inference.ai.azure.com/chat/completions',
     keyPlaceholder: 'github_pat_... 或 ghp_...',
     helpHtml:
@@ -118,6 +128,10 @@ export const AI_PROVIDERS = {
     id: 'openai',
     name: 'OpenAI API',
     defaultModel: 'gpt-4o-mini',
+    recommendedModels: [
+      { id: 'gpt-4o-mini', label: 'GPT-4o mini' },
+      { id: 'gpt-4o', label: 'GPT-4o' },
+    ],
     endpoint: 'https://api.openai.com/v1/chat/completions',
     keyPlaceholder: 'sk-...',
     helpHtml:
@@ -126,7 +140,11 @@ export const AI_PROVIDERS = {
   openrouter: {
     id: 'openrouter',
     name: 'OpenRouter（支援多款模型）',
-    defaultModel: 'google/gemini-2.0-flash-001',
+    defaultModel: 'google/gemini-3.5-flash-lite',
+    recommendedModels: [
+      { id: 'google/gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite' },
+      { id: 'anthropic/claude-3.5-sonnet', label: 'Claude 3.5 Sonnet' },
+    ],
     endpoint: 'https://openrouter.ai/api/v1/chat/completions',
     keyPlaceholder: 'sk-or-v1-...',
     helpHtml:
@@ -634,10 +652,38 @@ export async function callAIProvider(config, historyMessages, personaId, include
       targetModel
     )}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
 
-    const contents = recentHistory.map((m) => ({
-      role: m.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: m.role === 'assistant' ? m.classical : m.text }],
-    }));
+    // Gemini 3 / 4 要求對話必須由 user 開場且角色交替，略過開頭歡迎語並合併連續同角色訊息
+    const rawTurns = recentHistory
+      .map((m) => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        text: (m.role === 'assistant' ? m.classical : m.text || '').trim(),
+      }))
+      .filter((t) => t.text);
+
+    const firstUserIdx = rawTurns.findIndex((t) => t.role === 'user');
+    const trimmedTurns = firstUserIdx >= 0 ? rawTurns.slice(firstUserIdx) : rawTurns;
+
+    const contents = [];
+    for (const turn of trimmedTurns) {
+      const prev = contents[contents.length - 1];
+      if (prev && prev.role === turn.role) {
+        prev.parts[0].text += `\n\n${turn.text}`;
+      } else {
+        contents.push({
+          role: turn.role,
+          parts: [{ text: turn.text }],
+        });
+      }
+    }
+
+    // Gemini 3 / 4 官方規範：不建議覆寫 temperature，且 thinking token 計入 maxOutputTokens
+    const isLegacyGemini = /^gemini-[12]\./i.test(targetModel);
+    const generationConfig = {
+      maxOutputTokens: 4096,
+    };
+    if (isLegacyGemini) {
+      generationConfig.temperature = 0.78;
+    }
 
     const res = await fetch(url, {
       method: 'POST',
@@ -645,10 +691,7 @@ export async function callAIProvider(config, historyMessages, personaId, include
       body: JSON.stringify({
         system_instruction: { parts: [{ text: systemInstruction }] },
         contents,
-        generationConfig: {
-          temperature: 0.78,
-          maxOutputTokens: 700,
-        },
+        generationConfig,
       }),
     });
 
@@ -661,7 +704,8 @@ export async function callAIProvider(config, historyMessages, personaId, include
     const data = await res.json();
     const rawText =
       data?.candidates?.[0]?.content?.parts
-        ?.map((p) => p.text || '')
+        ?.filter((p) => !p.thought && typeof p.text === 'string')
+        .map((p) => p.text)
         .join('\n')
         .trim() || '';
 

@@ -8,7 +8,7 @@
 
 - **開卷即用・免金鑰雅言模式**：無須填寫任何 API Key，打開網頁即可與古代文人對談，並支援傳統時辰問時與簡易白話轉文言潤色。
 - **直連 AI 模型（BYOK）**：支援在瀏覽器直接綁定以下 AI 服務，獲得不限主題、道地流暢的大型語言模型文言對話：
-  - **Google Gemini API**（推薦，Google AI Studio 提供免費額度）
+  - **Google Gemini API**（推薦，Google AI Studio 提供免費額度；支援 `gemini-3.5-flash-lite`、`gemini-4-hydrogen`、`gemini-3.8-flash` 一鍵切換）
   - **GitHub Models**（使用具 `models:read` 權限之 GitHub Personal Access Token）
   - **OpenAI API** / **OpenRouter** / **自訂 OpenAI 相容端點**（DeepSeek、Groq、本機 Ollama 等）
 - **四種古文風骨切換**：
